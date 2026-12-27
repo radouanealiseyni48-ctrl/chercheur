@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Configurable settings for the M.ZAK registration platform.",
+      "type": "object",
+      "properties": {
+        "platformName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "logoDataUrl": { "type": "string", "maxLength": 280000 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "welcomeTitle": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "welcomeMessage": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "phonePromptMessage": { "type": "string", "minLength": 1, "maxLength": 350 },
+        "paymentTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "paymentAmount": { "type": "number" },
+        "paymentCurrency": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "depositNumber": { "type": "string", "minLength": 4, "maxLength": 25 },
+        "paymentNote": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "whatsappNumber": { "type": "string", "minLength": 6, "maxLength": 25 },
+        "receiptPromptMessage": { "type": "string", "minLength": 1, "maxLength": 350 },
+        "pendingMessage": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "availableClasses": { "type": "array" },
+        "availableSeries": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "platformName",
+        "logoDataUrl",
+        "tagline",
+        "welcomeTitle",
+        "welcomeMessage",
+        "phonePromptMessage",
+        "paymentTitle",
+        "paymentAmount",
+        "paymentCurrency",
+        "depositNumber",
+        "paymentNote",
+        "whatsappNumber",
+        "receiptPromptMessage",
+        "pendingMessage",
+        "availableClasses",
+        "availableSeries",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Student registration record with compact metadata (receipt stored separately in /receipts).",
+      "type": "object",
+      "properties": {
+        "trackingCode": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16,
+          "pattern": "^MZ-[0-9]{4}-[A-HJ-NP-Z2-9]{8}$"
+        },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fullNameLower": { "type": "string", "minLength": 1, "maxLength": 165 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 25 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "series": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "depositNumber": { "type": "string", "minLength": 4, "maxLength": 25 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "rejected"]
+        },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "receiptFileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "receiptMimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+        },
+        "receiptSizeBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "confirmedAt": { "type": "string", "format": "date-time" },
+        "rejectedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "trackingCode",
+        "lastName",
+        "firstName",
+        "fullNameLower",
+        "phone",
+        "className",
+        "series",
+        "amount",
+        "currency",
+        "depositNumber",
+        "status",
+        "rejectionReason",
+        "receiptFileName",
+        "receiptMimeType",
+        "receiptSizeBytes",
+        "createdAt",
+        "updatedAt",
+        "confirmedAt",
+        "rejectedAt"
+      ]
+    },
+    "Receipt": {
+      "title": "Receipt",
+      "description": "Immutable compressed deposit receipt image attached to a registration.",
+      "type": "object",
+      "properties": {
+        "registrationId": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 16,
+          "pattern": "^MZ-[0-9]{4}-[A-HJ-NP-Z2-9]{8}$"
+        },
+        "dataUrl": { "type": "string", "minLength": 32, "maxLength": 920000 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+        },
+        "sizeBytes": { "type": "number" },
+        "uploadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "registrationId",
+        "dataUrl",
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "uploadedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicitly granted administrator profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "addedAt": { "type": "string", "format": "date-time" },
+        "addedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["uid", "email", "displayName", "addedAt", "addedBy"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Singleton platform settings document at /settings/platform."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Student registrations keyed by unguessable trackingCode."
+    },
+    "/receipts/{registrationId}": {
+      "schema": { "$ref": "#/entities/Receipt" },
+      "description": "Immutable deposit receipt proof images stored separately from registration metadata."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized administrator accounts."
+    }
+  }
+}

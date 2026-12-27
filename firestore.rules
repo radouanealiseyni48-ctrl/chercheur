@@ -1,0 +1,341 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackingCode(code) {
+      return code is string && code.size() == 16 && code.matches('^MZ-[0-9]{4}-[A-HJ-NP-Z2-9]{8}$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'radouanealiseyni34@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidImageDataUrl(url, maxLen) {
+      return url is string &&
+        url.size() >= 32 &&
+        url.size() <= maxLen &&
+        (
+          (url.size() > 23 && url[0:23] == 'data:image/jpeg;base64,') ||
+          (url.size() > 22 && url[0:22] == 'data:image/jpg;base64,') ||
+          (url.size() > 22 && url[0:22] == 'data:image/png;base64,') ||
+          (url.size() > 23 && url[0:23] == 'data:image/webp;base64,')
+        );
+    }
+
+    function isValidStringList(items, maxItems) {
+      return items is list &&
+        items.size() >= 1 &&
+        items.size() <= maxItems &&
+        items[0] is string &&
+        items[0].size() >= 1 &&
+        items[0].size() <= 50;
+    }
+
+    // --- Validation blueprints (no existing()/diff() inside helpers) ---
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'platformName',
+          'logoDataUrl',
+          'tagline',
+          'welcomeTitle',
+          'welcomeMessage',
+          'phonePromptMessage',
+          'paymentTitle',
+          'paymentAmount',
+          'paymentCurrency',
+          'depositNumber',
+          'paymentNote',
+          'whatsappNumber',
+          'receiptPromptMessage',
+          'pendingMessage',
+          'availableClasses',
+          'availableSeries',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'platformName',
+          'logoDataUrl',
+          'tagline',
+          'welcomeTitle',
+          'welcomeMessage',
+          'phonePromptMessage',
+          'paymentTitle',
+          'paymentAmount',
+          'paymentCurrency',
+          'depositNumber',
+          'paymentNote',
+          'whatsappNumber',
+          'receiptPromptMessage',
+          'pendingMessage',
+          'availableClasses',
+          'availableSeries',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.platformName is string && data.platformName.size() >= 1 && data.platformName.size() <= 60
+        && data.logoDataUrl is string && (data.logoDataUrl == '' || isValidImageDataUrl(data.logoDataUrl, 280000))
+        && data.tagline is string && data.tagline.size() <= 160
+        && data.welcomeTitle is string && data.welcomeTitle.size() >= 1 && data.welcomeTitle.size() <= 100
+        && data.welcomeMessage is string && data.welcomeMessage.size() >= 1 && data.welcomeMessage.size() <= 400
+        && data.phonePromptMessage is string && data.phonePromptMessage.size() >= 1 && data.phonePromptMessage.size() <= 350
+        && data.paymentTitle is string && data.paymentTitle.size() >= 1 && data.paymentTitle.size() <= 120
+        && data.paymentAmount is number && data.paymentAmount >= 0 && data.paymentAmount <= 10000000
+        && data.paymentCurrency is string && data.paymentCurrency.size() >= 1 && data.paymentCurrency.size() <= 16
+        && data.depositNumber is string && data.depositNumber.size() >= 4 && data.depositNumber.size() <= 25
+        && data.paymentNote is string && data.paymentNote.size() >= 1 && data.paymentNote.size() <= 500
+        && data.whatsappNumber is string && data.whatsappNumber.size() >= 6 && data.whatsappNumber.size() <= 25
+        && data.receiptPromptMessage is string && data.receiptPromptMessage.size() >= 1 && data.receiptPromptMessage.size() <= 350
+        && data.pendingMessage is string && data.pendingMessage.size() >= 1 && data.pendingMessage.size() <= 500
+        && isValidStringList(data.availableClasses, 25)
+        && isValidStringList(data.availableSeries, 25)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll([
+          'trackingCode',
+          'lastName',
+          'firstName',
+          'fullNameLower',
+          'phone',
+          'className',
+          'series',
+          'amount',
+          'currency',
+          'depositNumber',
+          'status',
+          'rejectionReason',
+          'receiptFileName',
+          'receiptMimeType',
+          'receiptSizeBytes',
+          'createdAt',
+          'updatedAt',
+          'confirmedAt',
+          'rejectedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingCode',
+          'lastName',
+          'firstName',
+          'fullNameLower',
+          'phone',
+          'className',
+          'series',
+          'amount',
+          'currency',
+          'depositNumber',
+          'status',
+          'rejectionReason',
+          'receiptFileName',
+          'receiptMimeType',
+          'receiptSizeBytes',
+          'createdAt',
+          'updatedAt',
+          'confirmedAt',
+          'rejectedAt'
+        ])
+        && isValidTrackingCode(data.trackingCode)
+        && data.lastName is string && data.lastName.size() >= 1 && data.lastName.size() <= 80
+        && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 80
+        && data.fullNameLower is string && data.fullNameLower.size() >= 1 && data.fullNameLower.size() <= 165
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 50
+        && data.series is string && data.series.size() >= 1 && data.series.size() <= 50
+        && data.amount is number && data.amount >= 0 && data.amount <= 10000000
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 16
+        && data.depositNumber is string && data.depositNumber.size() >= 4 && data.depositNumber.size() <= 25
+        && data.status in ['pending', 'confirmed', 'rejected']
+        && data.rejectionReason is string && data.rejectionReason.size() <= 500
+        && data.receiptFileName is string && data.receiptFileName.size() >= 1 && data.receiptFileName.size() <= 160
+        && data.receiptMimeType in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+        && data.receiptSizeBytes is number && data.receiptSizeBytes > 0 && data.receiptSizeBytes <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (data.confirmedAt == null || data.confirmedAt is timestamp)
+        && (data.rejectedAt == null || data.rejectedAt is timestamp);
+    }
+
+    function isValidReceipt(data) {
+      return data.keys().hasAll([
+          'registrationId',
+          'dataUrl',
+          'fileName',
+          'mimeType',
+          'sizeBytes',
+          'uploadedAt'
+        ])
+        && data.keys().hasOnly([
+          'registrationId',
+          'dataUrl',
+          'fileName',
+          'mimeType',
+          'sizeBytes',
+          'uploadedAt'
+        ])
+        && isValidTrackingCode(data.registrationId)
+        && isValidImageDataUrl(data.dataUrl, 920000)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.mimeType in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
+        && data.sizeBytes is number && data.sizeBytes > 0 && data.sizeBytes <= 10000000
+        && data.uploadedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'addedAt', 'addedBy'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'addedAt', 'addedBy'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.addedAt is timestamp
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128;
+    }
+
+    // --- Collection: /settings/{settingId} ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'platform';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'platform'
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow update: if isValidSettings(incoming())
+        && isAdmin()
+        && isValidId(settingId)
+        && settingId == 'platform'
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // --- Collection: /registrations/{registrationId} ---
+    match /registrations/{registrationId} {
+      // Students can only read their own record if they hold the unguessable trackingCode.
+      // Listing/searching all registrations is strictly restricted to admins.
+      allow get: if isValidId(registrationId) && (
+        isValidTrackingCode(registrationId) || isAdmin()
+      );
+      allow list: if isAdmin();
+
+      // Students submit a new pending registration paired atomically with its receipt proof.
+      allow create: if isValidId(registrationId)
+        && isValidTrackingCode(registrationId)
+        && isValidRegistration(incoming())
+        && incoming().trackingCode == registrationId
+        && incoming().status == 'pending'
+        && incoming().rejectionReason == ''
+        && incoming().confirmedAt == null
+        && incoming().rejectedAt == null
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/receipts/$(registrationId));
+
+      // Action-based update strictly restricted to admins with immutable identity fields.
+      allow update: if isValidRegistration(incoming())
+        && isAdmin()
+        && isValidId(registrationId)
+        && incoming().trackingCode == existing().trackingCode
+        && incoming().lastName == existing().lastName
+        && incoming().firstName == existing().firstName
+        && incoming().fullNameLower == existing().fullNameLower
+        && incoming().phone == existing().phone
+        && incoming().className == existing().className
+        && incoming().series == existing().series
+        && incoming().amount == existing().amount
+        && incoming().currency == existing().currency
+        && incoming().depositNumber == existing().depositNumber
+        && incoming().receiptFileName == existing().receiptFileName
+        && incoming().receiptMimeType == existing().receiptMimeType
+        && incoming().receiptSizeBytes == existing().receiptSizeBytes
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'rejectionReason',
+          'updatedAt',
+          'confirmedAt',
+          'rejectedAt'
+        ])
+        && (
+          // Action: Confirm registration
+          (incoming().status == 'confirmed' && incoming().rejectionReason == '' && incoming().confirmedAt == request.time && incoming().rejectedAt == null) ||
+          // Action: Reject registration with required reason
+          (incoming().status == 'rejected' && incoming().rejectionReason.size() >= 1 && incoming().rejectedAt == request.time && incoming().confirmedAt == null) ||
+          // Action: Reset registration back to pending
+          (incoming().status == 'pending' && incoming().rejectionReason == '' && incoming().confirmedAt == null && incoming().rejectedAt == null)
+        );
+
+      allow delete: if isAdmin() && isValidId(registrationId);
+    }
+
+    // --- Collection: /receipts/{registrationId} ---
+    match /receipts/{registrationId} {
+      allow get: if isValidId(registrationId) && (
+        isValidTrackingCode(registrationId) || isAdmin()
+      );
+      allow list: if isAdmin();
+
+      // Created atomically with its parent registration document; immutable afterwards.
+      allow create: if isValidId(registrationId)
+        && isValidTrackingCode(registrationId)
+        && isValidReceipt(incoming())
+        && incoming().registrationId == registrationId
+        && incoming().uploadedAt == request.time
+        && existsAfter(/databases/$(database)/documents/registrations/$(registrationId));
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(registrationId);
+    }
+
+    // --- Collection: /admins/{adminUid} ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (
+        request.auth.uid == adminUid || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isValidAdminUser(incoming())
+        && isAdmin()
+        && isValidId(adminUid)
+        && incoming().uid == adminUid
+        && incoming().addedAt == request.time
+        && incoming().addedBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}

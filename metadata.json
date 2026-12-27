@@ -1,0 +1,6 @@
+{
+  "name": "M.ZAK — Inscriptions aux cours de renforcement",
+  "description": "Plateforme officielle d'inscription, de suivi de dossier et de gestion administrative des cours de renforcement M.ZAK.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
